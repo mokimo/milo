@@ -107,8 +107,10 @@ jobs:
           - name: milo chromium 3/3
             project: milo-live-chromium
             shard: 3/3
-          - name: mas+mep chromium
-            project: mas-chromium mep-chromium
+          - name: mas chromium
+            project: mas-chromium
+          - name: mep chromium
+            project: mep-chromium
           - name: mep firefox (host)
             project: mep-firefox
             browsers: firefox
