@@ -210,8 +210,10 @@ jobs:
           echo "__EGL_VENDOR_LIBRARY_DIRS=$HOME/wk-libs/usr/share/glvnd/egl_vendor.d:/usr/share/glvnd/egl_vendor.d" >> "$GITHUB_ENV"
           echo "LIBGL_DRIVERS_PATH=$L/dri:/usr/lib/x86_64-linux-gnu/dri" >> "$GITHUB_ENV"
           echo "GBM_BACKENDS_PATH=$L/gbm:/usr/lib/x86_64-linux-gnu/gbm" >> "$GITHUB_ENV"
-          # glib-networking (TLS) is a GIO module; without it WebKit reports "TLS support is not available"
-          echo "GIO_EXTRA_MODULES=$L/gio/modules" >> "$GITHUB_ENV"
+          # glib-networking (TLS) is a GIO module; without it WebKit reports "TLS support is not available".
+          # Expose only gnutls: the libproxy module aborts on a missing GSettings schema.
+          mkdir -p ~/wk-gio && ln -sf $L/gio/modules/libgiognutls.so ~/wk-gio/
+          echo "GIO_EXTRA_MODULES=$HOME/wk-gio" >> "$GITHUB_ENV"
           ls $L/gio/modules
       - name: Smoke-launch WebKit
         if: contains(matrix.browsers, 'webkit')
