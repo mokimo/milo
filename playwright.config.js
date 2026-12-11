@@ -89,7 +89,7 @@ const config = {
         ...miloIgnore,
         ...getSkipTestFiles('chromium'),
       ],
-      workers: 4,
+      workers: Number(process.env.NALA_MILO_WORKERS) || 4,
       use: {
         ...devices['Desktop Chrome'],
         userAgent: USER_AGENT_DESKTOP,
@@ -103,7 +103,7 @@ const config = {
         ...miloIgnore,
         ...getSkipTestFiles('firefox'),
       ],
-      workers: 5,
+      workers: Number(process.env.NALA_MILO_WORKERS) || 5,
       use: {
         ...devices['Desktop Firefox'],
         userAgent: USER_AGENT_DESKTOP,
@@ -115,7 +115,7 @@ const config = {
         ...miloIgnore,
         ...getSkipTestFiles('webkit'),
       ],
-      workers: 5,
+      workers: Number(process.env.NALA_MILO_WORKERS) || 5,
       use: {
         ...devices['Desktop Safari'],
         userAgent: USER_AGENT_DESKTOP,

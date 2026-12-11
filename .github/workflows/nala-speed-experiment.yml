@@ -93,6 +93,7 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       NALA_A11Y_BROWSERS: chromium
+      NALA_MILO_WORKERS: 7
     timeout-minutes: 18
     strategy:
       fail-fast: false
@@ -172,6 +173,7 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       NALA_A11Y_BROWSERS: chromium
+      NALA_MILO_WORKERS: 7
     timeout-minutes: 18
     container:
       image: mcr.microsoft.com/playwright:v1.58.0-noble
