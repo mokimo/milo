@@ -8,14 +8,23 @@
  *
  * Opt in with NALA_EDGE_CACHE=1.
  */
+import { appendFileSync } from 'node:fs';
 import { isEdsEdgeHost } from './eds-throttle.js';
 
 const SKIP_HEADERS = new Set(['content-encoding', 'content-length', 'transfer-encoding']);
 
 export const isEdgeCacheEnabled = () => process.env.NALA_EDGE_CACHE === '1';
 
+const stats = { hits: 0, misses: 0 };
+
 function cache() {
-  if (!globalThis.nalaEdgeCache) globalThis.nalaEdgeCache = new Map();
+  if (!globalThis.nalaEdgeCache) {
+    globalThis.nalaEdgeCache = new Map();
+    process.on('exit', () => {
+      const log = process.env.NALA_EDGE_CACHE_LOG;
+      if (log) appendFileSync(log, `${stats.hits} ${stats.misses}\n`);
+    });
+  }
   return globalThis.nalaEdgeCache;
 }
 
@@ -43,7 +52,9 @@ export async function fulfillFromEdgeCache(route, beforeFetch) {
   const key = route.request().url();
   const store = cache();
   let entry = store.get(key);
-  if (!entry) {
+  if (entry) stats.hits += 1;
+  else {
+    stats.misses += 1;
     entry = (async () => {
       if (beforeFetch) await beforeFetch();
       return load(route);

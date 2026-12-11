@@ -80,6 +80,9 @@ jobs:
         env:
           GITHUB_ACTION_PATH: ${{ github.workspace }}
           PROJECT: ${{ matrix.project }}
+      - name: Edge cache stats
+        if: always()
+        run: awk '{h+=$1; m+=$2} END {print "edge cache hits=" h " misses=" m}' /tmp/nala-edge-cache.log || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -94,6 +97,7 @@ jobs:
     env:
       NALA_A11Y_BROWSERS: chromium
       NALA_EDGE_CACHE: "1"
+      NALA_EDGE_CACHE_LOG: /tmp/nala-edge-cache.log
     timeout-minutes: 18
     strategy:
       fail-fast: false
@@ -130,16 +134,13 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          fetch-depth: 2
-      - uses: actions/setup-node@cdca7365b2dadb8aad0a33bc7601856ffabcc48e
-        with:
-          node-version: 20.x
+          fetch-depth: 1
       - name: Cache node_modules
         id: nm
         uses: actions/cache@v4
         with:
           path: node_modules
-          key: nm-host-node20-${{ hashFiles('package-lock.json') }}
+          key: nm-host-sysnode-${{ hashFiles('package-lock.json') }}
       - name: Install dependencies
         if: steps.nm.outputs.cache-hit != 'true'
         run: npm ci --no-fund --prefer-offline
@@ -159,6 +160,9 @@ jobs:
           GITHUB_ACTION_PATH: ${{ github.workspace }}
           PROJECT: ${{ matrix.project }}
           SHARD: ${{ matrix.shard }}
+      - name: Edge cache stats
+        if: always()
+        run: awk '{h+=$1; m+=$2} END {print "edge cache hits=" h " misses=" m}' /tmp/nala-edge-cache.log || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -174,6 +178,7 @@ jobs:
     env:
       NALA_A11Y_BROWSERS: chromium
       NALA_EDGE_CACHE: "1"
+      NALA_EDGE_CACHE_LOG: /tmp/nala-edge-cache.log
     timeout-minutes: 18
     container:
       image: mcr.microsoft.com/playwright:v1.58.0-noble
@@ -220,6 +225,9 @@ jobs:
         env:
           PROJECT: ${{ matrix.project }}
           SHARD: ${{ matrix.shard }}
+      - name: Edge cache stats
+        if: always()
+        run: awk '{h+=$1; m+=$2} END {print "edge cache hits=" h " misses=" m}' /tmp/nala-edge-cache.log || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
