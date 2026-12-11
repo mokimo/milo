@@ -164,8 +164,11 @@ jobs:
           - name: milo webkit 3/3
             project: milo-live-webkit
             shard: 3/3
-          - name: mas+mep firefox+webkit
-            project: mas-firefox mas-webkit mep-firefox mep-webkit
+          - name: mas firefox+webkit
+            project: mas-firefox mas-webkit
+            shard: ''
+          - name: mep firefox+webkit
+            project: mep-firefox mep-webkit
             shard: ''
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
