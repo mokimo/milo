@@ -11,11 +11,31 @@
  */
 
 import { test as base, expect } from '@playwright/test';
-import { installEdsThrottleOnContext } from './eds-throttle.js';
+import { installEdsThrottleOnContext, resolveEdsMaxRps, throttleEdsGap } from './eds-throttle.js';
+import { isEdgeCacheEnabled, isCacheable, fulfillFromEdgeCache } from './edge-cache.js';
+
+async function installEdgeCacheOnContext(context) {
+  const maxRps = resolveEdsMaxRps();
+  const pace = maxRps > 0 ? () => throttleEdsGap(maxRps) : undefined;
+  await context.route('**/*', async (route) => {
+    const request = route.request();
+    try {
+      if (isCacheable(request)) {
+        await fulfillFromEdgeCache(route, pace);
+        return;
+      }
+      if (pace && request.url().includes('.aem.live')) await pace();
+      await route.continue();
+    } catch {
+      await route.continue().catch(() => {});
+    }
+  });
+}
 
 export const test = base.extend({
   context: async ({ context }, use) => {
-    await installEdsThrottleOnContext(context);
+    if (isEdgeCacheEnabled()) await installEdgeCacheOnContext(context);
+    else await installEdsThrottleOnContext(context);
     await use(context);
   },
 });
