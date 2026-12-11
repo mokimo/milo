@@ -97,6 +97,7 @@ jobs:
     env:
       NALA_A11Y_BROWSERS: chromium
       NALA_EDGE_CACHE: "1"
+      NALA_BALANCED_SHARDS: "1"
       NALA_EDGE_CACHE_LOG: /tmp/nala-edge-cache.log
     timeout-minutes: 18
     strategy:
@@ -178,6 +179,7 @@ jobs:
     env:
       NALA_A11Y_BROWSERS: chromium
       NALA_EDGE_CACHE: "1"
+      NALA_BALANCED_SHARDS: "1"
       NALA_EDGE_CACHE_LOG: /tmp/nala-edge-cache.log
     timeout-minutes: 18
     container:

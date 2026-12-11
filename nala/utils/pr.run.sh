@@ -109,7 +109,13 @@ if [[ -n "${PROJECT:-}" ]]; then
 fi
 
 SHARD_ARG=()
-[[ -n "${SHARD:-}" ]] && SHARD_ARG=(--shard="$SHARD")
+if [[ -n "${SHARD:-}" && "${NALA_BALANCED_SHARDS:-}" == "1" && "$PROJECT" != *" "* ]]; then
+  # duration-balanced: pass this shard's test files instead of --shard
+  read -r -a SHARD_ARG <<< "$(node nala/utils/balance-shards.mjs "$PROJECT" "$SHARD")"
+  SHARD_ARG+=(--pass-with-no-tests)
+elif [[ -n "${SHARD:-}" ]]; then
+  SHARD_ARG=(--shard="$SHARD")
+fi
 
 echo "Run Command : npx playwright test --config=./playwright.config.js ${TAGS} ${EXCLUDE_TAGS} ${PROJECT_ARG[*]} ${SHARD_ARG[*]} ${REPORTER}"
 echo "*******************************"
