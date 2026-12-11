@@ -120,6 +120,28 @@ jobs:
             project: mas-chromium
           - name: mep chromium
             project: mep-chromium
+          - name: mas firefox+webkit (host)
+            project: mas-firefox mas-webkit
+            browsers: firefox webkit
+          - name: milo webkit 1/4 (host)
+            project: milo-live-webkit
+            shard: 1/4
+            browsers: webkit
+          - name: milo webkit 2/4 (host)
+            project: milo-live-webkit
+            shard: 2/4
+            browsers: webkit
+          - name: milo webkit 3/4 (host)
+            project: milo-live-webkit
+            shard: 3/4
+            browsers: webkit
+          - name: milo webkit 4/4 (host)
+            project: milo-live-webkit
+            shard: 4/4
+            browsers: webkit
+          - name: mep webkit (host)
+            project: mep-webkit
+            browsers: webkit
           - name: mep firefox (host)
             project: mep-firefox
             browsers: firefox
@@ -158,6 +180,33 @@ jobs:
       - name: Install Playwright browsers (no system deps)
         if: matrix.browsers && steps.pw.outputs.cache-hit != 'true'
         run: npx playwright install ${{ matrix.browsers }}
+      - name: Cache WebKit system libs
+        if: contains(matrix.browsers, 'webkit')
+        id: wklibs
+        uses: actions/cache@v4
+        with:
+          path: ~/wk-libs
+          key: wk-libs-${{ env.PLAYWRIGHT_VERSION }}-noble-v1
+      - name: Fetch WebKit system libs (extract, no install)
+        if: contains(matrix.browsers, 'webkit') && steps.wklibs.outputs.cache-hit != 'true'
+        run: |
+          pkgs=$(npx playwright install-deps --dry-run webkit | grep -o 'apt-get install -y --no-install-recommends[^"]*' | sed 's/apt-get install -y --no-install-recommends //')
+          echo "packages: $pkgs"
+          sudo apt-get update -qq
+          mkdir -p /tmp/wk-debs ~/wk-libs
+          sudo apt-get install -y -qq --no-install-recommends --download-only -o Dir::Cache::archives=/tmp/wk-debs $pkgs
+          for d in /tmp/wk-debs/*.deb; do dpkg -x "$d" ~/wk-libs; done
+          du -sh ~/wk-libs
+      - name: Use WebKit system libs
+        if: contains(matrix.browsers, 'webkit')
+        run: |
+          L=$HOME/wk-libs/usr/lib/x86_64-linux-gnu
+          echo "LD_LIBRARY_PATH=$L:$HOME/wk-libs/lib/x86_64-linux-gnu" >> "$GITHUB_ENV"
+          echo "GST_PLUGIN_SYSTEM_PATH_1_0=$L/gstreamer-1.0:/usr/lib/x86_64-linux-gnu/gstreamer-1.0" >> "$GITHUB_ENV"
+          echo "GST_PLUGIN_SCANNER_1_0=$L/gstreamer1.0/gstreamer-1.0/gst-plugin-scanner" >> "$GITHUB_ENV"
+          for b in ~/.cache/ms-playwright/webkit-*/minibrowser-*/bin/* ~/.cache/ms-playwright/webkit-*/minibrowser-*/lib/*.so*; do
+            LD_LIBRARY_PATH=$L:$HOME/wk-libs/lib/x86_64-linux-gnu ldd "$b" 2>/dev/null | grep "not found" | sed "s|^|$(basename "$b"): |"
+          done | sort -u | head -20 || true
       - name: Run Nala Tests via pr.run.sh
         run: ./nala/utils/pr.run.sh
         env:
@@ -177,6 +226,7 @@ jobs:
   # Firefox and WebKit with their system deps come prebuilt in Playwright's image:
   # no apt, no browser download.
   fast-container:
+    if: ${{ false }}
     name: fast ${{ matrix.name }}
     runs-on: ubuntu-24.04
     env:
