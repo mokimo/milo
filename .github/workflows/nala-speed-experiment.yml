@@ -201,14 +201,11 @@ jobs:
         if: contains(matrix.browsers, 'webkit')
         run: |
           L=$HOME/wk-libs/usr/lib/x86_64-linux-gnu
-          echo "LD_LIBRARY_PATH=$L:$HOME/wk-libs/lib/x86_64-linux-gnu" >> "$GITHUB_ENV"
+          # pw_run.sh resets LD_LIBRARY_PATH, so register the extracted libs with the loader
+          printf '%s\n' "$L" "$HOME/wk-libs/lib/x86_64-linux-gnu" | sudo tee /etc/ld.so.conf.d/zz-wk-libs.conf
+          sudo ldconfig
           echo "GST_PLUGIN_SYSTEM_PATH_1_0=$L/gstreamer-1.0:/usr/lib/x86_64-linux-gnu/gstreamer-1.0" >> "$GITHUB_ENV"
           echo "GST_PLUGIN_SCANNER_1_0=$L/gstreamer1.0/gstreamer-1.0/gst-plugin-scanner" >> "$GITHUB_ENV"
-          # libGLESv2/libx264 are checked via `ldconfig -p`, which ignores LD_LIBRARY_PATH
-          echo "PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1" >> "$GITHUB_ENV"
-          for b in ~/.cache/ms-playwright/webkit-*/minibrowser-*/bin/* ~/.cache/ms-playwright/webkit-*/minibrowser-*/lib/*.so*; do
-            LD_LIBRARY_PATH=$L:$HOME/wk-libs/lib/x86_64-linux-gnu ldd "$b" 2>/dev/null | grep "not found" | sed "s|^|$(basename "$b"): |"
-          done | sort -u | head -20 || true
       - name: Smoke-launch WebKit
         if: contains(matrix.browsers, 'webkit')
         run: |
