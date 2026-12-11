@@ -1,0 +1,179 @@
+# Experiment (fork only): baseline Nala setup vs a faster one, same tests, same target.
+name: Nala speed experiment
+
+on:
+  push:
+    branches: [nala-speed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # The fork has no aem.live code sync, so both variants test adobecom stage.
+  LOCAL_TEST_LIVE_URL: https://stage--milo--adobecom.aem.live
+  PLAYWRIGHT_VERSION: 1.58.0
+
+jobs:
+  # Verbatim copy of run-nala-default.yml's job.
+  baseline:
+    name: baseline ${{ matrix.project }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [20.x]
+        project: [milo-live-chromium, milo-live-firefox, milo-live-webkit, mas, mep]
+        include:
+          - project: milo-live-chromium
+            browser: chromium
+          - project: milo-live-firefox
+            browser: firefox
+          - project: milo-live-webkit
+            browser: webkit
+          - project: mas
+            browser: MAS (All Browsers)
+          - project: mep
+            browser: MEP (All Browsers)
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@cdca7365b2dadb8aad0a33bc7601856ffabcc48e
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Cache node_modules
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.npm
+            **/node_modules
+          key: npm-${{ runner.os }}-${{ matrix.node-version }}-${{ hashFiles('**/package-lock.json') }}
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ms-playwright-${{ runner.os }}-${{ matrix.node-version }}-${{ matrix.browser }}
+          restore-keys: |
+            ms-playwright-${{ runner.os }}-${{ matrix.node-version }}-
+      - name: Install dependencies
+        run: npm ci --no-fund --prefer-offline
+      - name: Install Playwright (${{ matrix.browser }})
+        run: |
+          if [[ "${{ matrix.project }}" == "mas"  || "${{ matrix.project }}" == "mep" ]]; then
+            npx playwright install --with-deps chromium firefox webkit
+          else
+            case "${{ matrix.browser }}" in
+              chromium) npx playwright install chromium ;;
+              firefox)  npx playwright install firefox  ;;
+              webkit)  npx playwright install --with-deps chromium firefox webkit ;;
+            esac
+          fi
+      - name: Run Nala Tests via pr.run.sh
+        run: chmod +x ./nala/utils/pr.run.sh && ./nala/utils/pr.run.sh
+        env:
+          GITHUB_ACTION_PATH: ${{ github.workspace }}
+          PROJECT: ${{ matrix.project }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: blob-baseline-${{ matrix.project }}
+          path: blob-report
+          if-no-files-found: ignore
+
+  # Chrome (channel: 'chrome') is preinstalled on the runner: no Playwright install at all.
+  fast-host:
+    name: fast ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: milo chromium
+            project: milo-live-chromium
+          - name: mas+mep chromium
+            project: mas-chromium mep-chromium
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@cdca7365b2dadb8aad0a33bc7601856ffabcc48e
+        with:
+          node-version: 20.x
+      - name: Cache node_modules
+        id: nm
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: nm-host-node20-${{ hashFiles('package-lock.json') }}
+      - name: Install dependencies
+        if: steps.nm.outputs.cache-hit != 'true'
+        run: npm ci --no-fund --prefer-offline
+      - name: Run Nala Tests via pr.run.sh
+        run: ./nala/utils/pr.run.sh
+        env:
+          GITHUB_ACTION_PATH: ${{ github.workspace }}
+          PROJECT: ${{ matrix.project }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: blob-fast-${{ strategy.job-index }}-host
+          path: blob-report
+          if-no-files-found: ignore
+
+  # Firefox and WebKit with their system deps come prebuilt in Playwright's image:
+  # no apt, no browser download.
+  fast-container:
+    name: fast ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    container:
+      image: mcr.microsoft.com/playwright:v1.58.0-noble
+      options: --user 1001
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: milo firefox 1/2
+            project: milo-live-firefox
+            shard: 1/2
+          - name: milo firefox 2/2
+            project: milo-live-firefox
+            shard: 2/2
+          - name: milo webkit 1/2
+            project: milo-live-webkit
+            shard: 1/2
+          - name: milo webkit 2/2
+            project: milo-live-webkit
+            shard: 2/2
+          - name: mas+mep firefox+webkit
+            project: mas-firefox mas-webkit mep-firefox mep-webkit
+            shard: ''
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+      - name: Cache node_modules
+        id: nm
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: nm-pw-${{ env.PLAYWRIGHT_VERSION }}-${{ hashFiles('package-lock.json') }}
+      - name: Install dependencies
+        if: steps.nm.outputs.cache-hit != 'true'
+        run: npm ci --no-fund --prefer-offline
+      - name: Check image matches the locked Playwright
+        run: test "$(node -p "require('playwright/package.json').version")" = "$PLAYWRIGHT_VERSION"
+      - name: Run Nala Tests via pr.run.sh
+        run: GITHUB_ACTION_PATH="$GITHUB_WORKSPACE" ./nala/utils/pr.run.sh
+        env:
+          PROJECT: ${{ matrix.project }}
+          SHARD: ${{ matrix.shard }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: blob-fast-${{ strategy.job-index }}-container
+          path: blob-report
+          if-no-files-found: ignore

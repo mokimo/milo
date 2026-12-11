@@ -103,7 +103,8 @@ if [[ -n "${PROJECT:-}" ]]; then
     # run ALL 3 MEP projects together
     PROJECT_ARG=(--project=mep-chromium --project=mep-firefox --project=mep-webkit)
   else
-    PROJECT_ARG=(--project="$PROJECT")
+    # one project, or a space-separated list (e.g. "mas-firefox mep-firefox")
+    for p in $PROJECT; do PROJECT_ARG+=(--project="$p"); done
   fi
 fi
 
