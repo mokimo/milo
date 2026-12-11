@@ -210,12 +210,14 @@ jobs:
           echo "__EGL_VENDOR_LIBRARY_DIRS=$HOME/wk-libs/usr/share/glvnd/egl_vendor.d:/usr/share/glvnd/egl_vendor.d" >> "$GITHUB_ENV"
           echo "LIBGL_DRIVERS_PATH=$L/dri:/usr/lib/x86_64-linux-gnu/dri" >> "$GITHUB_ENV"
           echo "GBM_BACKENDS_PATH=$L/gbm:/usr/lib/x86_64-linux-gnu/gbm" >> "$GITHUB_ENV"
-          ls $HOME/wk-libs/usr/share/glvnd/egl_vendor.d /usr/share/glvnd/egl_vendor.d $L/dri /usr/lib/x86_64-linux-gnu/dri 2>&1 | head -30
+          # glib-networking (TLS) is a GIO module; without it WebKit reports "TLS support is not available"
+          echo "GIO_EXTRA_MODULES=$L/gio/modules" >> "$GITHUB_ENV"
+          ls $L/gio/modules
       - name: Smoke-launch WebKit
         if: contains(matrix.browsers, 'webkit')
         timeout-minutes: 2
         run: |
-          DEBUG=pw:browser node -e "require('@playwright/test').webkit.launch().then(async b => { const p = await b.newPage(); await p.goto('data:text/html,<h1>ok</h1>'); console.log('webkit ok', await p.textContent('h1')); await b.close(); }).catch(e => { console.error(e.message.slice(0, 3000)); process.exit(1); })"
+          DEBUG=pw:browser node -e "require('@playwright/test').webkit.launch().then(async b => { const p = await b.newPage(); await p.goto('https://example.com'); console.log('webkit ok', await p.textContent('h1')); await b.close(); }).catch(e => { console.error(e.message.slice(0, 3000)); process.exit(1); })"
       - name: Run Nala Tests via pr.run.sh
         run: ./nala/utils/pr.run.sh
         env:
