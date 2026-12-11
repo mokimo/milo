@@ -9,6 +9,9 @@ on:
       baseline:
         type: boolean
         default: false
+      a11y_browsers:
+        type: string
+        default: chromium
 
 permissions:
   contents: read
@@ -97,7 +100,7 @@ jobs:
     if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.baseline) }}
     runs-on: ubuntu-24.04
     env:
-      NALA_A11Y_BROWSERS: chromium
+      NALA_A11Y_BROWSERS: ${{ inputs.a11y_browsers || 'chromium' }}
       NALA_EDGE_CACHE: "1"
       NALA_BALANCED_SHARDS: "1"
       NALA_EDGE_CACHE_LOG: /tmp/nala-edge-cache.log
@@ -180,9 +183,10 @@ jobs:
   # no apt, no browser download.
   fast-container:
     name: fast ${{ matrix.name }}
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.baseline) }}
     runs-on: ubuntu-24.04
     env:
-      NALA_A11Y_BROWSERS: chromium
+      NALA_A11Y_BROWSERS: ${{ inputs.a11y_browsers || 'chromium' }}
       NALA_EDGE_CACHE: "1"
       NALA_BALANCED_SHARDS: "1"
       NALA_EDGE_CACHE_LOG: /tmp/nala-edge-cache.log
