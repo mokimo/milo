@@ -120,28 +120,6 @@ jobs:
             project: mas-chromium
           - name: mep chromium
             project: mep-chromium
-          - name: mas firefox+webkit (host)
-            project: mas-firefox mas-webkit
-            browsers: firefox webkit
-          - name: milo webkit 1/4 (host)
-            project: milo-live-webkit
-            shard: 1/4
-            browsers: webkit
-          - name: milo webkit 2/4 (host)
-            project: milo-live-webkit
-            shard: 2/4
-            browsers: webkit
-          - name: milo webkit 3/4 (host)
-            project: milo-live-webkit
-            shard: 3/4
-            browsers: webkit
-          - name: milo webkit 4/4 (host)
-            project: milo-live-webkit
-            shard: 4/4
-            browsers: webkit
-          - name: mep webkit (host)
-            project: mep-webkit
-            browsers: webkit
           - name: mep firefox (host)
             project: mep-firefox
             browsers: firefox
@@ -180,46 +158,6 @@ jobs:
       - name: Install Playwright browsers (no system deps)
         if: matrix.browsers && steps.pw.outputs.cache-hit != 'true'
         run: npx playwright install ${{ matrix.browsers }}
-      - name: Cache WebKit system libs
-        if: contains(matrix.browsers, 'webkit')
-        id: wklibs
-        uses: actions/cache@v4
-        with:
-          path: ~/wk-libs
-          key: wk-libs-${{ env.PLAYWRIGHT_VERSION }}-noble-v1
-      - name: Fetch WebKit system libs (extract, no install)
-        if: contains(matrix.browsers, 'webkit') && steps.wklibs.outputs.cache-hit != 'true'
-        run: |
-          pkgs=$(npx playwright install-deps --dry-run webkit | grep -o 'apt-get install -y --no-install-recommends[^"]*' | sed 's/apt-get install -y --no-install-recommends //')
-          echo "packages: $pkgs"
-          sudo apt-get update -qq
-          mkdir -p /tmp/wk-debs ~/wk-libs
-          sudo apt-get install -y -qq --no-install-recommends --download-only -o Dir::Cache::archives=/tmp/wk-debs $pkgs
-          for d in /tmp/wk-debs/*.deb; do dpkg -x "$d" ~/wk-libs; done
-          du -sh ~/wk-libs
-      - name: Use WebKit system libs
-        if: contains(matrix.browsers, 'webkit')
-        run: |
-          L=$HOME/wk-libs/usr/lib/x86_64-linux-gnu
-          # pw_run.sh resets LD_LIBRARY_PATH, so register the extracted libs with the loader
-          printf '%s\n' "$L" "$HOME/wk-libs/lib/x86_64-linux-gnu" | sudo tee /etc/ld.so.conf.d/zz-wk-libs.conf
-          sudo ldconfig
-          echo "GST_PLUGIN_SYSTEM_PATH_1_0=$L/gstreamer-1.0:/usr/lib/x86_64-linux-gnu/gstreamer-1.0" >> "$GITHUB_ENV"
-          echo "GST_PLUGIN_SCANNER_1_0=$L/gstreamer1.0/gstreamer-1.0/gst-plugin-scanner" >> "$GITHUB_ENV"
-          # extracted Mesa EGL vendor files and DRI drivers are not on the default search paths
-          echo "__EGL_VENDOR_LIBRARY_DIRS=$HOME/wk-libs/usr/share/glvnd/egl_vendor.d:/usr/share/glvnd/egl_vendor.d" >> "$GITHUB_ENV"
-          echo "LIBGL_DRIVERS_PATH=$L/dri:/usr/lib/x86_64-linux-gnu/dri" >> "$GITHUB_ENV"
-          echo "GBM_BACKENDS_PATH=$L/gbm:/usr/lib/x86_64-linux-gnu/gbm" >> "$GITHUB_ENV"
-          # glib-networking (TLS) is a GIO module; without it WebKit reports "TLS support is not available".
-          # Expose only gnutls: the libproxy module aborts on a missing GSettings schema.
-          mkdir -p ~/wk-gio && ln -sf $L/gio/modules/libgiognutls.so ~/wk-gio/
-          echo "GIO_EXTRA_MODULES=$HOME/wk-gio" >> "$GITHUB_ENV"
-          ls $L/gio/modules
-      - name: Smoke-launch WebKit
-        if: contains(matrix.browsers, 'webkit')
-        timeout-minutes: 2
-        run: |
-          DEBUG=pw:browser node -e "require('@playwright/test').webkit.launch().then(async b => { const p = await b.newPage(); await p.goto('https://example.com'); console.log('webkit ok', await p.textContent('h1')); await b.close(); }).catch(e => { console.error(e.message.slice(0, 3000)); process.exit(1); })"
       - name: Run Nala Tests via pr.run.sh
         run: ./nala/utils/pr.run.sh
         env:
@@ -239,7 +177,6 @@ jobs:
   # Firefox and WebKit with their system deps come prebuilt in Playwright's image:
   # no apt, no browser download.
   fast-container:
-    if: ${{ false }}
     name: fast ${{ matrix.name }}
     runs-on: ubuntu-24.04
     env:
