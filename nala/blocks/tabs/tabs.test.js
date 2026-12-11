@@ -194,8 +194,10 @@ test.describe('Milo Tab block feature test suite', () => {
     await test.step('step-2: Verify tab selection based on custom deeplink parameter', async () => {
       const newUrl = new URL(page.url());
       newUrl.searchParams.set('plans', data.deeplinkValue);
-      await page.goto(newUrl.toString(), { waitUntil: 'domcontentloaded' });
-      await page.waitForLoadState('domcontentloaded');
+      // a fresh page: re-navigating the same page with a new query can hang in Linux WebKit
+      const deeplinkPage = await page.context().newPage();
+      await deeplinkPage.goto(newUrl.toString(), { waitUntil: 'domcontentloaded' });
+      tab = new TabBlock(deeplinkPage);
 
       // Verify the correct tab is selected based on deeplink
       const selectedTab = await tab.tab3;
@@ -208,7 +210,9 @@ test.describe('Milo Tab block feature test suite', () => {
       const newUrl = new URL(page.url());
       newUrl.searchParams.delete('plans');
       newUrl.searchParams.set('tab', 'plans-1');
-      await page.goto(newUrl.toString(), { waitUntil: 'domcontentloaded', timeout: 6000 });
+      const fallbackPage = await page.context().newPage();
+      await fallbackPage.goto(newUrl.toString(), { waitUntil: 'domcontentloaded' });
+      tab = new TabBlock(fallbackPage);
 
       // Verify the correct tab is selected based on tab parameter
       await expect(await tab.tab1).toHaveAttribute('aria-selected', 'true');
