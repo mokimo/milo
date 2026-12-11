@@ -204,6 +204,8 @@ jobs:
           echo "LD_LIBRARY_PATH=$L:$HOME/wk-libs/lib/x86_64-linux-gnu" >> "$GITHUB_ENV"
           echo "GST_PLUGIN_SYSTEM_PATH_1_0=$L/gstreamer-1.0:/usr/lib/x86_64-linux-gnu/gstreamer-1.0" >> "$GITHUB_ENV"
           echo "GST_PLUGIN_SCANNER_1_0=$L/gstreamer1.0/gstreamer-1.0/gst-plugin-scanner" >> "$GITHUB_ENV"
+          # libGLESv2/libx264 are checked via `ldconfig -p`, which ignores LD_LIBRARY_PATH
+          echo "PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1" >> "$GITHUB_ENV"
           for b in ~/.cache/ms-playwright/webkit-*/minibrowser-*/bin/* ~/.cache/ms-playwright/webkit-*/minibrowser-*/lib/*.so*; do
             LD_LIBRARY_PATH=$L:$HOME/wk-libs/lib/x86_64-linux-gnu ldd "$b" 2>/dev/null | grep "not found" | sed "s|^|$(basename "$b"): |"
           done | sort -u | head -20 || true
