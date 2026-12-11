@@ -183,15 +183,18 @@ jobs:
           - name: mas firefox+webkit
             project: mas-firefox mas-webkit
             shard: ''
-          - name: milo webkit 1/3
+          - name: milo webkit 1/4
             project: milo-live-webkit
-            shard: 1/3
-          - name: milo webkit 2/3
+            shard: 1/4
+          - name: milo webkit 2/4
             project: milo-live-webkit
-            shard: 2/3
-          - name: milo webkit 3/3
+            shard: 2/4
+          - name: milo webkit 3/4
             project: milo-live-webkit
-            shard: 3/3
+            shard: 3/4
+          - name: milo webkit 4/4
+            project: milo-live-webkit
+            shard: 4/4
           - name: mep webkit
             project: mep-webkit
             shard: ''
