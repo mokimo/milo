@@ -118,6 +118,18 @@ jobs:
             project: milo-live-firefox
             shard: 3/3
             browsers: firefox
+          - name: milo webkit 1/3 (host)
+            project: milo-live-webkit
+            shard: 1/3
+            browsers: webkit
+          - name: milo webkit 2/3 (host)
+            project: milo-live-webkit
+            shard: 2/3
+            browsers: webkit
+          - name: milo webkit 3/3 (host)
+            project: milo-live-webkit
+            shard: 3/3
+            browsers: webkit
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -172,15 +184,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: milo webkit 1/3
-            project: milo-live-webkit
-            shard: 1/3
-          - name: milo webkit 2/3
-            project: milo-live-webkit
-            shard: 2/3
-          - name: milo webkit 3/3
-            project: milo-live-webkit
-            shard: 3/3
           - name: mas firefox+webkit
             project: mas-firefox mas-webkit
             shard: ''
