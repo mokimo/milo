@@ -93,6 +93,8 @@ jobs:
   # Chrome (channel: 'chrome') is preinstalled on the runner: no Playwright install at all.
   fast-host:
     name: fast ${{ matrix.name }}
+    # a baseline dispatch runs alone so the two setups don't share the EDS rate limit
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.baseline) }}
     runs-on: ubuntu-24.04
     env:
       NALA_A11Y_BROWSERS: chromium
