@@ -12,12 +12,14 @@
 
 import { test as base, expect } from '@playwright/test';
 import { installEdsThrottleOnContext, resolveEdsMaxRps, throttleEdsGap } from './eds-throttle.js';
-import { isEdgeCacheEnabled, isCacheable, fulfillFromEdgeCache } from './edge-cache.js';
+import { isEdgeCacheEnabled, isCacheable, isEdsSubresourceUrl, fulfillFromEdgeCache } from './edge-cache.js';
 
 async function installEdgeCacheOnContext(context) {
   const maxRps = resolveEdsMaxRps();
   const pace = maxRps > 0 ? () => throttleEdsGap(maxRps) : undefined;
-  await context.route('**/*', async (route) => {
+  // Route only EDS subresource URLs: an intercepted page navigation can stall in WebKit while
+  // cached subresources are being fulfilled (tabs deeplink goto hang).
+  await context.route(isEdsSubresourceUrl, async (route) => {
     const request = route.request();
     try {
       if (isCacheable(request)) {

@@ -34,6 +34,18 @@ export function isCacheable(request) {
     && isEdsEdgeHost(request.url());
 }
 
+/**
+ * Route predicate: EDS URLs with a file extension (libs, .plain.html fragments, json, media).
+ * Extensionless and *.html pages are left unrouted so navigations never go through a handler.
+ * @param {URL} url
+ */
+export function isEdsSubresourceUrl(url) {
+  const path = url.pathname;
+  return isEdsEdgeHost(url.href)
+    && /\.[a-z0-9]+$/i.test(path)
+    && (!path.endsWith('.html') || path.endsWith('.plain.html'));
+}
+
 async function load(route) {
   const response = await route.fetch();
   const status = response.status();

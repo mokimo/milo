@@ -194,8 +194,6 @@ test.describe('Milo Tab block feature test suite', () => {
     await test.step('step-2: Verify tab selection based on custom deeplink parameter', async () => {
       const newUrl = new URL(page.url());
       newUrl.searchParams.set('plans', data.deeplinkValue);
-      // fresh document: Linux WebKit can stall on a goto that only changes the query (CI-only hang)
-      await page.goto('about:blank');
       await page.goto(newUrl.toString(), { waitUntil: 'domcontentloaded' });
       await page.waitForLoadState('domcontentloaded');
 
@@ -210,7 +208,6 @@ test.describe('Milo Tab block feature test suite', () => {
       const newUrl = new URL(page.url());
       newUrl.searchParams.delete('plans');
       newUrl.searchParams.set('tab', 'plans-1');
-      await page.goto('about:blank');
       await page.goto(newUrl.toString(), { waitUntil: 'domcontentloaded', timeout: 6000 });
 
       // Verify the correct tab is selected based on tab parameter
