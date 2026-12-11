@@ -27,6 +27,12 @@ async function runAccessibilityTest({
     return;
   }
 
+  // Axe results do not depend on the engine; CI can scan once, in Chromium.
+  const a11yBrowsers = process.env.NALA_A11Y_BROWSERS;
+  if (a11yBrowsers && !a11yBrowsers.split(',').includes(page.context().browser()?.browserType().name())) {
+    return;
+  }
+
   let testName;
   try {
     // Retrive the test title (name)

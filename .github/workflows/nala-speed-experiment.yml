@@ -91,6 +91,8 @@ jobs:
   fast-host:
     name: fast ${{ matrix.name }}
     runs-on: ubuntu-24.04
+    env:
+      NALA_A11Y_BROWSERS: chromium
     timeout-minutes: 18
     strategy:
       fail-fast: false
@@ -138,6 +140,8 @@ jobs:
   fast-container:
     name: fast ${{ matrix.name }}
     runs-on: ubuntu-24.04
+    env:
+      NALA_A11Y_BROWSERS: chromium
     timeout-minutes: 18
     container:
       image: mcr.microsoft.com/playwright:v1.58.0-noble
