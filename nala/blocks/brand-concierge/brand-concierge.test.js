@@ -266,7 +266,6 @@ test.describe('Milo Brand Concierge Block test suite', () => {
 
       await test.step('step-1: Go to Brand Concierge hero floating button page', async () => {
         await page.goto(`${baseURL}${features[5].path}${miloLibs}`);
-        await page.waitForLoadState('networkidle');
         await expect(page).toHaveURL(`${baseURL}${features[5].path}${miloLibs}`);
       });
 
@@ -495,7 +494,6 @@ test.describe('Milo Brand Concierge Block test suite', () => {
 
       await test.step('step-1: Go to Hero floating button page', async () => {
         await page.goto(`${baseURL}${features[11].path}${miloLibs}`);
-        await page.waitForLoadState('networkidle');
       });
 
       await test.step('step-2: Verify floating button is in hidden state', async () => {
@@ -610,7 +608,6 @@ test.describe('Milo Brand Concierge Block test suite', () => {
 
       await test.step('step-1: Go to floating-input light page', async () => {
         await page.goto(features[14].path);
-        await page.waitForLoadState('networkidle');
         await expect(page).toHaveURL(features[14].path);
       });
 
@@ -711,7 +708,6 @@ test.describe('Milo Brand Concierge Block test suite', () => {
 
       await test.step('step-1: Go to floating-input dark page', async () => {
         await page.goto(features[15].path);
-        await page.waitForLoadState('networkidle');
         await expect(page).toHaveURL(features[15].path);
       });
 
@@ -817,7 +813,6 @@ test.describe('Milo Brand Concierge Block test suite', () => {
 
       await test.step('step-1: Go to floating-input-only page', async () => {
         await page.goto(features[16].path);
-        await page.waitForLoadState('networkidle');
       });
 
       await test.step('step-2: Verify bar is initially hidden (bc-floating-hidden)', async () => {
@@ -924,7 +919,6 @@ test.describe('Milo Brand Concierge Block test suite', () => {
 
       await test.step('step-1: Go to floating-input-delay page', async () => {
         await page.goto(features[17].path);
-        await page.waitForLoadState('networkidle');
       });
 
       await test.step('step-2: Verify block has delay and anchor-delay classes', async () => {

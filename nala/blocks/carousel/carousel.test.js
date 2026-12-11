@@ -17,7 +17,6 @@ test.describe('Milo Carousel Block test suite', () => {
 
     await test.step('step-1: Go to Carousel block test page', async () => {
       await page.goto(`${baseURL}${features[0].path}${miloLibs}`);
-      await page.waitForLoadState('networkidle');
       await expect(page).toHaveURL(`${baseURL}${features[0].path}${miloLibs}`);
     });
 
@@ -73,7 +72,6 @@ test.describe('Milo Carousel Block test suite', () => {
 
     await test.step('step-1: Go to Carousel lightbox block test page', async () => {
       await page.goto(`${baseURL}${features[1].path}${miloLibs}`);
-      await page.waitForLoadState('networkidle');
       await expect(page).toHaveURL(`${baseURL}${features[1].path}${miloLibs}`);
     });
 
@@ -114,7 +112,6 @@ test.describe('Milo Carousel Block test suite', () => {
 
     await test.step('step-1: Go to Carousel multi-slide show-2 block test page', async () => {
       await page.goto(`${baseURL}${features[2].path}${miloLibs}`);
-      await page.waitForLoadState('networkidle');
       await expect(page).toHaveURL(`${baseURL}${features[2].path}${miloLibs}`);
     });
 
@@ -154,7 +151,6 @@ test.describe('Milo Carousel Block test suite', () => {
 
     await test.step('step-1: Go to Carousel jump-to block test page', async () => {
       await page.goto(`${baseURL}${features[3].path}${miloLibs}`);
-      await page.waitForLoadState('networkidle');
       await expect(page).toHaveURL(`${baseURL}${features[3].path}${miloLibs}`);
     });
 

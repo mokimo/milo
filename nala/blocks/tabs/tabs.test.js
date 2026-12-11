@@ -89,7 +89,6 @@ test.describe('Milo Tab block feature test suite', () => {
   test(`[Test Id - ${features[0].tcid}] ${features[2].tags}`, async ({ page, baseURL, isMobile }) => {
     console.log(`[Test Page]: ${constructTestUrl(baseURL, features[2].path)}`);
     await page.goto(constructTestUrl(baseURL, features[2].path));
-    await page.waitForLoadState('networkidle');
 
     await test.step('checking the setup', async () => {
       await expect(tab.tab1).toBeVisible();
@@ -151,7 +150,6 @@ test.describe('Milo Tab block feature test suite', () => {
   test(`[Test Id - ${features[3].tcid}] ${features[3].tags}`, async ({ page, baseURL }) => {
     console.log(`[Test Page]: ${constructTestUrl(baseURL, features[3].path)}`);
     await page.goto(constructTestUrl(baseURL, features[3].path));
-    await page.waitForLoadState('networkidle');
 
     await test.step('checking the setup', async () => {
       await expect(tab.tab1).toBeVisible();
