@@ -106,6 +106,18 @@ jobs:
             shard: 2/2
           - name: mas+mep chromium
             project: mas-chromium mep-chromium
+          - name: milo firefox 1/3 (host)
+            project: milo-live-firefox
+            shard: 1/3
+            browsers: firefox
+          - name: milo firefox 2/3 (host)
+            project: milo-live-firefox
+            shard: 2/3
+            browsers: firefox
+          - name: milo firefox 3/3 (host)
+            project: milo-live-firefox
+            shard: 3/3
+            browsers: firefox
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -122,6 +134,16 @@ jobs:
       - name: Install dependencies
         if: steps.nm.outputs.cache-hit != 'true'
         run: npm ci --no-fund --prefer-offline
+      - name: Cache Playwright browsers
+        if: matrix.browsers
+        id: pw
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ env.PLAYWRIGHT_VERSION }}-${{ matrix.browsers }}
+      - name: Install Playwright browsers (no system deps)
+        if: matrix.browsers && steps.pw.outputs.cache-hit != 'true'
+        run: npx playwright install ${{ matrix.browsers }}
       - name: Run Nala Tests via pr.run.sh
         run: ./nala/utils/pr.run.sh
         env:
@@ -150,15 +172,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: milo firefox 1/3
-            project: milo-live-firefox
-            shard: 1/3
-          - name: milo firefox 2/3
-            project: milo-live-firefox
-            shard: 2/3
-          - name: milo firefox 3/3
-            project: milo-live-firefox
-            shard: 3/3
           - name: milo webkit 1/3
             project: milo-live-webkit
             shard: 1/3
