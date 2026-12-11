@@ -207,6 +207,10 @@ jobs:
           for b in ~/.cache/ms-playwright/webkit-*/minibrowser-*/bin/* ~/.cache/ms-playwright/webkit-*/minibrowser-*/lib/*.so*; do
             LD_LIBRARY_PATH=$L:$HOME/wk-libs/lib/x86_64-linux-gnu ldd "$b" 2>/dev/null | grep "not found" | sed "s|^|$(basename "$b"): |"
           done | sort -u | head -20 || true
+      - name: Smoke-launch WebKit
+        if: contains(matrix.browsers, 'webkit')
+        run: |
+          DEBUG=pw:browser node -e "require('@playwright/test').webkit.launch().then(async b => { const p = await b.newPage(); await p.goto('data:text/html,<h1>ok</h1>'); console.log('webkit ok', await p.textContent('h1')); await b.close(); }).catch(e => { console.error(e.message.slice(0, 3000)); process.exit(1); })"
       - name: Run Nala Tests via pr.run.sh
         run: ./nala/utils/pr.run.sh
         env:
