@@ -254,8 +254,8 @@ jobs:
           # second shard only paid setup twice (iter40).
           - name: chromium
             project: milo-live-chromium mas-chromium mep-chromium
-            workers: "10"
-            milo_workers: "8"
+            workers: "14"
+            milo_workers: "12"
           - name: firefox 1/2
             project: milo-live-firefox mas-firefox mep-firefox
             shard: 1/2
