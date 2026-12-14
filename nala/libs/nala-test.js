@@ -34,8 +34,21 @@ async function installEdgeCacheOnContext(context) {
   });
 }
 
+// Runners sit in several Azure regions. Milo asks Akamai for the visitor's country, so on a
+// runner outside the US every page opens the georouting modal, which then swallows clicks
+// (modal, review, table, merch-card timeouts). Pin the country Milo reads first, the way a
+// US visitor's session would have it; a ?akamaiLocale= or ?country= in the URL still wins.
+async function pinVisitorCountry(context) {
+  await context.addInitScript(() => {
+    try {
+      if (!sessionStorage.getItem('akamai')) sessionStorage.setItem('akamai', 'us');
+    } catch { /* opaque origins have no sessionStorage */ }
+  });
+}
+
 export const test = base.extend({
   context: async ({ context }, use) => {
+    await pinVisitorCountry(context);
     if (isEdgeCacheEnabled()) await installEdgeCacheOnContext(context);
     else await installEdsThrottleOnContext(context);
     await use(context);
