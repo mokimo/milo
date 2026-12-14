@@ -229,6 +229,7 @@ jobs:
       # A shard holding only milo tests ran on the project cap (4-5 workers) while shards
       # with MAS/MEP used 7 (iter37); the edge cache keeps EDS well under its rate limit.
       NALA_MILO_WORKERS: "6"
+      NALA_BALANCED_SHARDS: "1"
     timeout-minutes: 18
     strategy:
       fail-fast: false

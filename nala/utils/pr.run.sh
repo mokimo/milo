@@ -109,7 +109,14 @@ if [[ -n "${PROJECT:-}" ]]; then
 fi
 
 SHARD_ARG=()
-[[ -n "${SHARD:-}" ]] && SHARD_ARG=(--shard="$SHARD")
+if [[ -n "${SHARD:-}" && -n "${NALA_BALANCED_SHARDS:-}" ]]; then
+  # Split by recorded file durations instead of test count (nala/utils/shard-files.mjs).
+  # shellcheck disable=SC2086
+  mapfile -t SHARD_ARG < <(node nala/utils/shard-files.mjs "$SHARD" ${TAGS} ${EXCLUDE_TAGS} "${PROJECT_ARG[@]}")
+  [[ ${#SHARD_ARG[@]} -gt 0 ]] || SHARD_ARG=(--shard="$SHARD")
+elif [[ -n "${SHARD:-}" ]]; then
+  SHARD_ARG=(--shard="$SHARD")
+fi
 
 echo "Run Command : npx playwright test --config=./playwright.config.js ${TAGS} ${EXCLUDE_TAGS} ${PROJECT_ARG[*]} ${SHARD_ARG[*]} ${REPORTER}"
 echo "*******************************"
