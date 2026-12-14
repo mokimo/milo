@@ -116,6 +116,9 @@ const config = {
         ...getSkipTestFiles('webkit'),
       ],
       workers: Number(process.env.NALA_MILO_WORKERS) || 5,
+      // WebKit runs the long block tests (comparison-table: 16-22s) close to the 30s budget
+      // and past it on a slower runner.
+      timeout: 45 * 1000,
       use: {
         ...devices['Desktop Safari'],
         userAgent: USER_AGENT_DESKTOP,
