@@ -241,6 +241,9 @@ jobs:
     env:
       NALA_EDGE_CACHE: "1"
       NALA_EDGE_CACHE_LOG: /tmp/nala-edge-cache.log
+      # A shard holding only milo tests ran on the project cap (4-5 workers) while shards
+      # with MAS/MEP used 7 (iter37); the edge cache keeps EDS well under its rate limit.
+      NALA_MILO_WORKERS: "6"
     timeout-minutes: 18
     strategy:
       fail-fast: false
