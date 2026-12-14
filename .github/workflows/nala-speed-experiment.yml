@@ -313,9 +313,20 @@ jobs:
         if: matrix.browsers == 'webkit'
         run: |
           mkdir -p ~/webkit-debs
-          sudo cp ~/webkit-debs/*.deb /var/cache/apt/archives/ 2>/dev/null || true
-          npx playwright install --with-deps webkit
-          [ "${{ steps.debs.outputs.cache-hit }}" = true ] || cp /var/cache/apt/archives/*.deb ~/webkit-debs/
+          # No fsync per package: the runner is thrown away after the job.
+          echo force-unsafe-io | sudo tee /etc/dpkg/dpkg.cfg.d/unsafe-io >/dev/null
+          # A cache hit installs the saved packages directly, skipping apt update (~15s);
+          # if the runner image moved on and they no longer fit, take the full path.
+          if [ "${{ steps.debs.outputs.cache-hit }}" = true ] \
+            && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-download --no-install-recommends ~/webkit-debs/*.deb >/tmp/apt.log 2>&1; then
+            tail -1 /tmp/apt.log
+            npx playwright install webkit
+          else
+            tail -5 /tmp/apt.log 2>/dev/null || true
+            sudo cp ~/webkit-debs/*.deb /var/cache/apt/archives/ 2>/dev/null || true
+            npx playwright install --with-deps webkit
+            cp /var/cache/apt/archives/*.deb ~/webkit-debs/
+          fi
           du -sh ~/webkit-debs
       - name: Run Nala Tests via pr.run.sh
         run: ./nala/utils/pr.run.sh
