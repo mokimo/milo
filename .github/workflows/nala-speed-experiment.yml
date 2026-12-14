@@ -179,18 +179,26 @@ jobs:
       - name: Install the Chromium headless shell
         if: steps.pw.outputs.cache-hit != 'true'
         run: npx playwright install chromium --only-shell
+      # Lint and compat ride on the first shard instead of their own job (iter42), started
+      # beside the tests so the shard does not run ~30s longer than the others (iter47).
+      - name: Start lint and compat
+        if: matrix.shard == '1/3'
+        run: |
+          (
+            files=$(git diff --name-only --diff-filter=d HEAD~1 -- '*.js')
+            [ -z "$files" ] || npx eslint $files > /tmp/lint.log 2>&1 || true
+            npx eslint --no-eslintrc -c .eslintrc-code-compatibility.js . > /tmp/compat.log 2>&1
+            echo $? > /tmp/compat.rc
+          ) &
       - name: Run the tests
         run: npx wtr --config ./web-test-runner.config.mjs --node-resolve --port=2000 --coverage --concurrent-browsers 4
-      # Lint and compat ride on the first shard (~30s) instead of their own job: every unit
-      # shard ends before the Nala jobs, so this saves a runner at no wall-clock cost (iter42).
-      - name: eslint (changed files)
-        if: always() && matrix.shard == '1/3'
-        run: |
-          files=$(git diff --name-only --diff-filter=d HEAD~1 -- '*.js')
-          [ -z "$files" ] || npx eslint $files || true
       - name: Browser compatibility
         if: always() && matrix.shard == '1/3'
-        run: npx eslint --no-eslintrc -c .eslintrc-code-compatibility.js .
+        run: |
+          for _ in $(seq 300); do [ -f /tmp/compat.rc ] && break; sleep 1; done
+          cat /tmp/lint.log 2>/dev/null || true
+          cat /tmp/compat.log
+          exit "$(cat /tmp/compat.rc)"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
