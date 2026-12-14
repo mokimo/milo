@@ -152,6 +152,7 @@ const config = {
     {
       name: 'mas-webkit',
       workers: 2,
+      timeout: 45 * 1000, // WebKit budget, as milo-live-webkit
       testMatch: isCI ? masFeatures : undefined, // only filter MAS tests in CI
       use: { ...devices['Desktop Safari'], userAgent: USER_AGENT_DESKTOP },
     },
@@ -185,6 +186,7 @@ const config = {
     {
       name: 'mep-webkit',
       workers: 2,
+      timeout: 45 * 1000, // WebKit budget, as milo-live-webkit
       testMatch: isCI ? mepFeatures : undefined, // only filter MEP tests in CI
       use: { ...devices['Desktop Safari'], userAgent: USER_AGENT_DESKTOP },
     },
