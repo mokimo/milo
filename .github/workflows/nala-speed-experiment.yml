@@ -315,10 +315,11 @@ jobs:
           mkdir -p ~/webkit-debs
           # No fsync per package: the runner is thrown away after the job.
           echo force-unsafe-io | sudo tee /etc/dpkg/dpkg.cfg.d/unsafe-io >/dev/null
-          # A cache hit installs the saved packages directly, skipping apt update (~15s);
-          # if the runner image moved on and they no longer fit, take the full path.
+          # A cache hit installs the saved packages with dpkg, skipping apt update (~15s) and
+          # apt's resolver (which wants the image's newer candidates); if they no longer fit
+          # the runner image, take the full path, which also repairs a half-done dpkg run.
           if [ "${{ steps.debs.outputs.cache-hit }}" = true ] \
-            && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-download --no-install-recommends ~/webkit-debs/*.deb >/tmp/apt.log 2>&1; then
+            && sudo DEBIAN_FRONTEND=noninteractive dpkg -i --force-confdef ~/webkit-debs/*.deb >/tmp/apt.log 2>&1; then
             tail -1 /tmp/apt.log
             npx playwright install webkit
           else
