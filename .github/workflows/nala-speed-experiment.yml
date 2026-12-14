@@ -315,15 +315,23 @@ jobs:
           mkdir -p ~/webkit-debs
           # No fsync per package: the runner is thrown away after the job.
           echo force-unsafe-io | sudo tee /etc/dpkg/dpkg.cfg.d/unsafe-io >/dev/null
-          # A cache hit installs the saved packages with dpkg, skipping apt update (~15s) and
-          # apt's resolver (which wants the image's newer candidates); if they no longer fit
-          # the runner image, take the full path, which also repairs a half-done dpkg run.
-          if [ "${{ steps.debs.outputs.cache-hit }}" = true ] \
-            && sudo DEBIAN_FRONTEND=noninteractive dpkg -i --force-confdef ~/webkit-debs/*.deb >/tmp/apt.log 2>&1; then
+          # A cache hit installs, with dpkg, only the saved packages the image lacks: no apt
+          # update (~15s), no resolver, no upgrades of what the image already ships (an
+          # upgrade can clash with the image's newer libraries). If they no longer fit the
+          # image, repair and take the full path.
+          missing=()
+          for d in ~/webkit-debs/*.deb; do
+            [ -e "$d" ] || continue
+            dpkg-query -W -f='${Status}' "$(dpkg-deb -f "$d" Package)" 2>/dev/null | grep -q 'ok installed' || missing+=("$d")
+          done
+          echo "cached packages missing from the image: ${#missing[@]}"
+          if [ "${{ steps.debs.outputs.cache-hit }}" = true ] && [ "${#missing[@]}" -gt 0 ] \
+            && sudo DEBIAN_FRONTEND=noninteractive dpkg -i --force-confdef "${missing[@]}" >/tmp/apt.log 2>&1; then
             tail -1 /tmp/apt.log
             npx playwright install webkit
           else
-            tail -5 /tmp/apt.log 2>/dev/null || true
+            grep -A5 'Errors were' /tmp/apt.log 2>/dev/null || true
+            if [ -s /tmp/apt.log ]; then sudo apt-get update -q >/dev/null && sudo DEBIAN_FRONTEND=noninteractive apt-get -f install -y -q >/dev/null; fi
             sudo cp ~/webkit-debs/*.deb /var/cache/apt/archives/ 2>/dev/null || true
             npx playwright install --with-deps webkit
             cp /var/cache/apt/archives/*.deb ~/webkit-debs/
