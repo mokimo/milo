@@ -83,11 +83,11 @@ test(`[Test Id - ${features[2].tcid}] ${features[2].name},${features[2].tags}`, 
   await expect(mepButtonLoc.mepButtonExpanded).toBeVisible();
 
   await mepButtonLoc.closeButton.click();
-  // await expect(mepButtonLoc.mepButtonExpanded).not.toBeVisible();
-  // alternate code because the above line of code mysteriously fails:
-  await page.waitForTimeout(1500);
-  const opacity = await mepButtonLoc.mepButtonExpanded.evaluate((el) => getComputedStyle(el).opacity);
-  await expect(opacity).toBe('0');
+  // The drawer fades out (opacity) instead of hiding, so toBeVisible can't see it close.
+  await expect.poll(
+    () => mepButtonLoc.mepButtonExpanded.evaluate((el) => getComputedStyle(el).opacity),
+    { timeout: 10000 },
+  ).toBe('0');
 });
 
 // Test 3: the Actions and Summary tabs should switch content

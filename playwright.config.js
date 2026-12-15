@@ -104,6 +104,8 @@ const config = {
         ...getSkipTestFiles('firefox'),
       ],
       workers: Number(process.env.NALA_MILO_WORKERS) || 5,
+      // Firefox runs brand-concierge's long tests at 21-25s, too close to 30s under load.
+      timeout: 45 * 1000,
       use: {
         ...devices['Desktop Firefox'],
         userAgent: USER_AGENT_DESKTOP,

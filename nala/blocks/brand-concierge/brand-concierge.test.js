@@ -207,6 +207,8 @@ test.describe('Milo Brand Concierge Block test suite', () => {
   test(
     `[Test Id - ${features[4].tcid}] ${features[4].name},${features[4].tags}`,
     async ({ page, baseURL }) => {
+      // ~21s on a quiet firefox runner; a ceiling, not a sleep.
+      test.setTimeout(60000);
       console.info(`[Test Page]: ${baseURL}${features[4].path}${miloLibs}`);
       const { data } = features[4];
 
