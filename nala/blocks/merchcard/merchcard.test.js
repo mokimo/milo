@@ -401,7 +401,6 @@ test.describe('Milo Merchcard block test suite', () => {
     await test.step('step-3: click more info link and verify action menu list', async () => {
       await merchCard.catalog.hover();
       await merchCard.catalog.click();
-      await page.waitForTimeout(1000);
 
       await expect(await merchCard.catalogActionMenuList).toHaveCount(data.actionMenuListCount);
       await expect(await merchCard.catalogActionMenuPText1).toContainText(data.actionMenuText1);
