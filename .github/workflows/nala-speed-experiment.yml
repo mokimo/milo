@@ -241,8 +241,10 @@ jobs:
       # the others and ran last (iter44, webkit 3/3).
       NALA_WORKERS: ${{ matrix.workers || '10' }}
       # MEP pays only for cache misses here; at 2 workers mep-next-button alone set webkit's
-      # tail (~110s for one file, iter54).
-      NALA_MEP_WORKERS: "4"
+      # tail (~110s for one file, iter54). WebKit stays at 2: four MEP pages next to four milo
+      # pages starved the runner and the first MEP batch's clicks hung (iter59, webkit 3/3);
+      # balanced shards now give that shard ~137s of milo tests, more than MEP needs at 2.
+      NALA_MEP_WORKERS: ${{ matrix.mep_workers || '4' }}
       NALA_BALANCED_SHARDS: "1"
     timeout-minutes: 18
     strategy:
@@ -286,18 +288,21 @@ jobs:
             browsers: webkit
             workers: 8
             milo_workers: 4
+            mep_workers: 2
           - name: webkit 2/3
             project: milo-live-webkit mas-webkit mep-webkit
             shard: 2/3
             browsers: webkit
             workers: 8
             milo_workers: 4
+            mep_workers: 2
           - name: webkit 3/3
             project: milo-live-webkit mas-webkit mep-webkit
             shard: 3/3
             browsers: webkit
             workers: 8
             milo_workers: 4
+            mep_workers: 2
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
