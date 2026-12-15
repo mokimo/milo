@@ -22,6 +22,9 @@ const masFeatures = [
 const mepFeatures = [
   'features/personalization/**/*.test.js',
 ];
+// 2 keeps MEP's paced requests under the AEM.live limit; with NALA_EDGE_CACHE only cache
+// misses are paced, so a fast CI layout can raise it (mep-next-button alone is ~3m on webkit).
+const mepWorkers = Number(process.env.NALA_MEP_WORKERS) || 2;
 
 // Milo tests (non MAS & MEP)
 const miloIgnore = isCI
@@ -171,7 +174,7 @@ const config = {
 
     {
       name: 'mep-chromium',
-      workers: 2,
+      workers: mepWorkers,
       testMatch: isCI ? mepFeatures : undefined, // only filter MEP tests in CI
       use: {
         ...devices['Desktop Chrome'],
@@ -181,13 +184,13 @@ const config = {
     },
     {
       name: 'mep-firefox',
-      workers: 2,
+      workers: mepWorkers,
       testMatch: isCI ? mepFeatures : undefined, // only filter MEP tests in CI
       use: { ...devices['Desktop Firefox'], userAgent: USER_AGENT_DESKTOP },
     },
     {
       name: 'mep-webkit',
-      workers: 2,
+      workers: mepWorkers,
       timeout: 45 * 1000, // WebKit budget, as milo-live-webkit
       testMatch: isCI ? mepFeatures : undefined, // only filter MEP tests in CI
       use: { ...devices['Desktop Safari'], userAgent: USER_AGENT_DESKTOP },
