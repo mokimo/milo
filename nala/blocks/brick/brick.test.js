@@ -581,7 +581,7 @@ test.describe('Milo Brick Block test suite', () => {
 
     await test.step('step-2: Verify Brick_grid specs', async () => {
       await expect(brick.brickGrid).toBeVisible();
-      await page.waitForTimeout(2000);
+      await expect(await brick.getAllBricks()).toHaveCount(3);
       const brickElements = await brick.getAllBricks();
       const count = await brickElements.count();
       expect(count).toBeGreaterThan(0);
