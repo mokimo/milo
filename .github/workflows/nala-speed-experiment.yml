@@ -135,14 +135,6 @@ jobs:
       - name: Edge cache stats
         if: always()
         run: awk '{h+=$1; m+=$2} END {print "edge cache hits=" h " misses=" m}' /tmp/nala-edge-cache.log || true
-      # Diagnostic: per-step timings from CI, to find where slow tests spend their time.
-      - name: Upload blob report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: blob-${{ strategy.job-index }}
-          path: blob-report
-          retention-days: 1
       - uses: actions/upload-artifact@v4
         if: always()
         with:
