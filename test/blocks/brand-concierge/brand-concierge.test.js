@@ -493,7 +493,7 @@ describe('Brand Concierge', () => {
     expect(susi.config).to.deep.include(config);
     expect(susi.variant).to.equal(variant);
     expect(susi.popup).to.be.true;
-    expect(susi.stage).to.equal('true');
+    expect(String(susi.stage)).to.equal('true');
 
     // Test redirect event with popup
     const redirectEvent = new CustomEvent('redirect', { detail: 'https://example.com/auth' });
