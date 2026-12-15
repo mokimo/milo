@@ -278,23 +278,25 @@ jobs:
             milo_workers: 4
           # WebKit's system libraries come from apt: Azure's mirror is next to the runner,
           # where Playwright's image pull from MCR stalled in 2 of 9 jobs (iter31, iter33).
+          # 8 workers: at 10, every WebKit page in one job stopped painting for ~45s and its
+          # clicks timed out together (iter56, webkit 3/3).
           - name: webkit 1/3
             project: milo-live-webkit mas-webkit mep-webkit
             shard: 1/3
             browsers: webkit
-            workers: 10
+            workers: 8
             milo_workers: 4
           - name: webkit 2/3
             project: milo-live-webkit mas-webkit mep-webkit
             shard: 2/3
             browsers: webkit
-            workers: 10
+            workers: 8
             milo_workers: 4
           - name: webkit 3/3
             project: milo-live-webkit mas-webkit mep-webkit
             shard: 3/3
             browsers: webkit
-            workers: 10
+            workers: 8
             milo_workers: 4
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
