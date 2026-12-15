@@ -684,14 +684,7 @@ test.describe('Milo Brand Concierge Block test suite', () => {
       }
 
       await test.step('step-12: Bar lifts above footer when scrolled to bottom', async () => {
-        await page.evaluate(() => {
-          window.scrollTo(0, document.body.scrollHeight);
-          window.dispatchEvent(new Event('scroll'));
-        });
-        await page.waitForFunction(() => {
-          const bar = document.querySelector('.bc-floating-input.bc-floating-element');
-          return parseFloat(bar?.style.bottom ?? '0') > 0;
-        }, { timeout: 5000 });
+        await bc.scrollUntilBarLifts();
       });
 
       await test.step('step-13: Run accessibility test', async () => {
@@ -789,14 +782,7 @@ test.describe('Milo Brand Concierge Block test suite', () => {
       }
 
       await test.step('step-13: Bar lifts above footer when scrolled to bottom', async () => {
-        await page.evaluate(() => {
-          window.scrollTo(0, document.body.scrollHeight);
-          window.dispatchEvent(new Event('scroll'));
-        });
-        await page.waitForFunction(() => {
-          const bar = document.querySelector('.bc-floating-input.bc-floating-element');
-          return parseFloat(bar?.style.bottom ?? '0') > 0;
-        }, { timeout: 5000 });
+        await bc.scrollUntilBarLifts();
       });
 
       await test.step('step-14: Run accessibility test', async () => {
@@ -895,14 +881,7 @@ test.describe('Milo Brand Concierge Block test suite', () => {
       }
 
       await test.step('step-12: Bar lifts above footer when scrolled to bottom', async () => {
-        await page.evaluate(() => {
-          window.scrollTo(0, document.body.scrollHeight);
-          window.dispatchEvent(new Event('scroll'));
-        });
-        await page.waitForFunction(
-          () => parseFloat(document.querySelector('.bc-floating-input.bc-floating-element')?.style.bottom ?? '0') > 0,
-          { timeout: 5000 },
-        );
+        await bc.scrollUntilBarLifts();
       });
 
       await test.step('step-13: Run accessibility test', async () => {
@@ -997,15 +976,7 @@ test.describe('Milo Brand Concierge Block test suite', () => {
       });
 
       await test.step('step-12: Bar lifts above footer when scrolled to bottom (anchor-delay-450)', async () => {
-        await page.evaluate(() => {
-          window.scrollTo(0, document.body.scrollHeight);
-          window.dispatchEvent(new Event('scroll'));
-        });
-        await page.waitForFunction(
-          () => parseFloat(document.querySelector('.bc-floating-input.bc-floating-element')?.style.bottom ?? '0') > 0,
-          null,
-          { timeout: 5000 },
-        );
+        await bc.scrollUntilBarLifts();
       });
 
       await test.step('step-13: Run accessibility test', async () => {
