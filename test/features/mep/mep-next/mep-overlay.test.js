@@ -78,7 +78,12 @@ function cleanup(bodyEl, headerEl, ...extras) {
   localStorage.removeItem(CARD_STORAGE_KEY);
 }
 
-const wait = (ms = 0) => new Promise((r) => { setTimeout(r, ms); });
+// The drawer's timers (the 200ms M@S debounce, the gnav-offset fallback) run on a
+// file-wide fake clock; wait(ms) advances it instead of sleeping.
+let clock;
+before(() => { clock = sinon.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }); });
+after(() => clock.restore());
+const wait = (ms = 0) => clock.tickAsync(ms);
 
 // ============================================================
 // GROUP 1: Stage env — first init() call
