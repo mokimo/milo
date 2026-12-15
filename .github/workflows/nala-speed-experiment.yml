@@ -236,10 +236,10 @@ jobs:
       NALA_EDGE_CACHE_LOG: /tmp/nala-edge-cache.log
       # A shard holding only milo tests ran on the project cap (4-5 workers) while shards
       # with MAS/MEP used 7 (iter37); the edge cache keeps EDS well under its rate limit.
-      NALA_MILO_WORKERS: "6"
+      NALA_MILO_WORKERS: ${{ matrix.milo_workers || '6' }}
       # Room for every project at its own cap (milo 6 + MAS 2 + MEP 2): at 7, MEP waited for
       # the others and ran last (iter44, webkit 3/3).
-      NALA_WORKERS: "10"
+      NALA_WORKERS: ${{ matrix.workers || '10' }}
       NALA_BALANCED_SHARDS: "1"
     timeout-minutes: 18
     strategy:
@@ -254,32 +254,45 @@ jobs:
             project: milo-live-chromium mas-chromium mep-chromium
             shard: 2/2
           # Three firefox shards: at two, a slow runner pushed one to 2.7m of tests (iter52).
+          # With three shards, 8 workers per job: firefox at 10 ran brick 3x slower (iter53).
           - name: firefox 1/3
             project: milo-live-firefox mas-firefox mep-firefox
             shard: 1/3
             browsers: firefox
+            workers: 8
+            milo_workers: 4
           - name: firefox 2/3
             project: milo-live-firefox mas-firefox mep-firefox
             shard: 2/3
             browsers: firefox
+            workers: 8
+            milo_workers: 4
           - name: firefox 3/3
             project: milo-live-firefox mas-firefox mep-firefox
             shard: 3/3
             browsers: firefox
+            workers: 8
+            milo_workers: 4
           # WebKit's system libraries come from apt: Azure's mirror is next to the runner,
           # where Playwright's image pull from MCR stalled in 2 of 9 jobs (iter31, iter33).
           - name: webkit 1/3
             project: milo-live-webkit mas-webkit mep-webkit
             shard: 1/3
             browsers: webkit
+            workers: 8
+            milo_workers: 4
           - name: webkit 2/3
             project: milo-live-webkit mas-webkit mep-webkit
             shard: 2/3
             browsers: webkit
+            workers: 8
+            milo_workers: 4
           - name: webkit 3/3
             project: milo-live-webkit mas-webkit mep-webkit
             shard: 3/3
             browsers: webkit
+            workers: 8
+            milo_workers: 4
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
