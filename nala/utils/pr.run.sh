@@ -110,7 +110,7 @@ fi
 
 SHARD_ARG=()
 if [[ -n "${SHARD:-}" && -n "${NALA_BALANCED_SHARDS:-}" ]]; then
-  # Split by recorded file durations instead of test count (nala/utils/shard-files.mjs).
+  # Spread each project's files over the shards on its own (nala/utils/shard-files.mjs).
   # shellcheck disable=SC2086
   mapfile -t SHARD_ARG < <(node nala/utils/shard-files.mjs "$SHARD" ${TAGS} ${EXCLUDE_TAGS} "${PROJECT_ARG[@]}")
   [[ ${#SHARD_ARG[@]} -gt 0 ]] || SHARD_ARG=(--shard="$SHARD")

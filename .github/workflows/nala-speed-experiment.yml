@@ -154,7 +154,6 @@ jobs:
         shard: [1/2, 2/2]
     env:
       WTR_SHARD: ${{ matrix.shard }}
-      WTR_TIMINGS: wtr-timings.json
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -203,9 +202,7 @@ jobs:
         if: always()
         with:
           name: unit-${{ strategy.job-index }}
-          path: |
-            coverage/lcov.info
-            wtr-timings.json
+          path: coverage/lcov.info
           if-no-files-found: ignore
 
   # Carries the required check name; Codecov merges the shards' reports itself.
@@ -215,15 +212,6 @@ jobs:
     needs: unit
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: unit-*
-      - name: Merge shard timings
-        run: jq -s 'add' unit-*/wtr-timings.json > wtr-timings.json && jq length wtr-timings.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: wtr-timings
-          path: wtr-timings.json
       - run: test "${{ needs.unit.result }}" = success
 
   # Each job runs milo, MAS and MEP for one browser.

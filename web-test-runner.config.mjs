@@ -1,6 +1,6 @@
 import { defaultReporter, summaryReporter } from '@web/test-runner';
 import { playwrightLauncher } from '@web/test-runner-playwright';
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const GITHUB_ACTIONS = process.env.GITHUB_ACTIONS === 'true';
@@ -18,29 +18,7 @@ function customReporter() {
     },
   };
 }
-// WTR_TIMINGS=<file> records how long each test file takes, used to balance CI shards.
-function timingsReporter(file) {
-  const started = new Map();
-  const timings = {};
-  return {
-    plugin: {
-      name: 'test-file-timings',
-      serve({ URL: url }) {
-        const id = url.searchParams.get('wtr-session-id');
-        if (id && !started.has(id)) started.set(id, Date.now());
-      },
-    },
-    reporter: {
-      reportTestFileResults({ sessionsForTestFile, testFile }) {
-        const start = Math.min(...sessionsForTestFile.map((s) => started.get(s.id) ?? Date.now()));
-        timings[testFile.replace(`${process.cwd()}/`, '')] = Date.now() - start;
-      },
-      stop() { writeFileSync(file, `${JSON.stringify(timings, null, 1)}\n`); },
-    },
-  };
-}
-// WTR_SHARD=<i>/<n> runs one CI shard. Files are spread by their recorded duration
-// (test/wtr-timings.json, longest first onto the least-loaded shard); unknown files count 1s.
+// WTR_SHARD=<i>/<n> runs one CI shard: every n-th test file, in path order.
 function shardFiles(shard) {
   const [index, total] = shard.split('/').map(Number);
   const all = [];
@@ -50,21 +28,10 @@ function shardFiles(shard) {
     else if (/\.test\.(js|html)$/.test(e.name)) all.push(path);
   });
   walk('test');
-  const timingsFile = 'test/wtr-timings.json';
-  const known = existsSync(timingsFile) ? JSON.parse(readFileSync(timingsFile, 'utf8')) : {};
-  const cost = (f) => known[f] ?? 1000;
-  const load = Array(total).fill(0);
-  const files = Array.from({ length: total }, () => []);
-  all.sort((a, b) => cost(b) - cost(a) || a.localeCompare(b)).forEach((f) => {
-    const i = load.indexOf(Math.min(...load));
-    load[i] += cost(f);
-    files[i].push(f);
-  });
-  return files[index - 1];
+  return all.sort().filter((_, i) => i % total === index - 1);
 }
 
 const CHANNEL = process.env.WTR_CHANNEL;
-const timings = process.env.WTR_TIMINGS ? timingsReporter(process.env.WTR_TIMINGS) : null;
 
 export default {
   playwright: true,
@@ -100,11 +67,10 @@ export default {
   },
   testFramework: { config: { retries: GITHUB_ACTIONS ? 1 : 0 } },
   testsFinishTimeout: 130000,
-  plugins: timings ? [timings.plugin] : [],
+  plugins: [],
   reporters: [
     defaultReporter({ reportTestResults: true, reportTestProgress: true }),
     customReporter(),
-    ...(timings ? [timings.reporter] : []),
   ],
   testRunnerHtml: (testFramework) => `
     <html>
