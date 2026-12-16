@@ -92,7 +92,9 @@ test.describe('Milo Video Block test suite', () => {
     await test.step('step-2: Verify video block content/specs', async () => {
       await expect(await video.video).toBeVisible();
       await expect(await video.content).toContainText(data.h2Text);
-      await new Promise((resolve) => { setTimeout(resolve, 5000); });
+      // hover only acts once the hoverplay handler is attached and the video can play
+      await expect(video.video).toHaveAttribute('data-mouseevent', 'true');
+      await expect.poll(() => video.video.evaluate((el) => el.readyState)).toBeGreaterThan(1);
       await video.video.hover({ force: true });
 
       expect(await webUtil.verifyAttributes(video.video, video.attributes['video.autoplay.once'])).toBeTruthy();
