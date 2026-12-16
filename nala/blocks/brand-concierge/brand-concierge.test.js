@@ -14,14 +14,16 @@ const miloLibs = process.env.MILO_LIBS || '';
 // programmatic scrollTo, leaving the `bc-floating-hidden` class stale — the main
 // source of flakiness. Re-scroll + re-dispatch on each poll iteration until the
 // button reaches the expected hidden/visible state, instead of a one-shot scroll
-// plus a fixed wait.
+// plus a fixed wait. The page is often not tall enough to scroll on the first poll
+// (sections below the hero are still loading), so a short per-poll wait re-scrolls
+// soon after it grows instead of idling 2s on a scroll that never happened.
 async function pollFloatingState(page, floatingButton, scrollFn, shouldBeHidden) {
   await expect(async () => {
     await page.evaluate(scrollFn);
     if (shouldBeHidden) {
-      await expect(floatingButton).toHaveClass(/bc-floating-hidden/, { timeout: 2000 });
+      await expect(floatingButton).toHaveClass(/bc-floating-hidden/, { timeout: 500 });
     } else {
-      await expect(floatingButton).not.toHaveClass(/bc-floating-hidden/, { timeout: 2000 });
+      await expect(floatingButton).not.toHaveClass(/bc-floating-hidden/, { timeout: 500 });
     }
   }).toPass({ timeout: 20000 });
 }
