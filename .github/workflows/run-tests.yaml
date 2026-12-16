@@ -5,6 +5,7 @@ on:
       - main
   pull_request:
     types: [opened, synchronize, reopened]
+  workflow_call:
 jobs:
   unit-tests:
     name: Running tests (${{ matrix.shard }})

@@ -1,0 +1,35 @@
+# Fork only: runs PR #7375's real unit and Nala workflows 20 times to find flaky tests.
+name: Stability test
+
+on:
+  workflow_dispatch:
+    inputs:
+      parallel:
+        type: number
+        default: 2
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: unit ${{ matrix.i }}
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(inputs.parallel) }}
+      matrix:
+        i: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    uses: ./.github/workflows/run-tests.yaml
+    secrets: inherit
+
+  nala:
+    name: nala ${{ matrix.i }}
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(inputs.parallel) }}
+      matrix:
+        i: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    uses: ./.github/workflows/run-nala-default.yml
+    with:
+      iteration: ${{ format('{0}', matrix.i) }}
+    secrets: inherit
