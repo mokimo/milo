@@ -2,6 +2,8 @@
 name: Stability test
 
 on:
+  push:
+    branches: [mokimo-mwpw-220714]
   workflow_dispatch:
     inputs:
       parallel:
@@ -16,7 +18,7 @@ jobs:
     name: unit ${{ matrix.i }}
     strategy:
       fail-fast: false
-      max-parallel: ${{ fromJSON(inputs.parallel) }}
+      max-parallel: ${{ fromJSON(inputs.parallel || '2') }}
       matrix:
         i: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
     uses: ./.github/workflows/run-tests.yaml
@@ -26,7 +28,7 @@ jobs:
     name: nala ${{ matrix.i }}
     strategy:
       fail-fast: false
-      max-parallel: ${{ fromJSON(inputs.parallel) }}
+      max-parallel: ${{ fromJSON(inputs.parallel || '2') }}
       matrix:
         i: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
     uses: ./.github/workflows/run-nala-default.yml
