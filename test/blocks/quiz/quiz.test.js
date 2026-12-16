@@ -5,6 +5,7 @@ import sinon from 'sinon';
 import { setConfig } from '../../../libs/utils/utils.js';
 import { handleResultFlow } from '../../../libs/blocks/quiz/utils.js';
 import { storedData } from './mocks/mock-states.js';
+import { waitFor } from '../../helpers/waitfor.js';
 
 const { initConfigPathGlob, getQuizData } = await import('../../../libs/blocks/quiz/utils.js');
 const { default: init } = await import('../../../libs/blocks/quiz/quiz.js');
@@ -13,6 +14,8 @@ const conf = { locales };
 const QUIZ_BASE_PATH = 'https://mockdata/path/to/quiz';
 
 setConfig(conf);
+
+const until = (predicate) => waitFor(predicate, 2000, 10);
 
 let fetchStub; let quiz; let mockQuestionsData; let mockDataStrings;
 const test = [
@@ -124,29 +127,29 @@ describe('Quiz', () => {
   });
 
   it('should render the initial "Loading" html when data is not loaded', async () => {
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await until(() => document.querySelector('.quiz-option'));
     expect(document.querySelector('.quiz-option')).to.exist;
   });
 
   it('should update the button when an option is selected', async () => {
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await until(() => document.querySelector('.quiz-option'));
     const quizOption = document.querySelector('.quiz-option');
     quizOption.click();
 
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await until(() => !document.querySelector('.quiz-button').hasAttribute('disabled'));
     expect(document.querySelector('.quiz-button').hasAttribute('disabled')).to.be.false;
   });
 
   it('should update the state when the next button is clicked', async () => {
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await until(() => document.querySelector('.quiz-option'));
     const quizOption = document.querySelector('.quiz-option');
     quizOption.click();
 
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await until(() => !document.querySelector('.quiz-button').hasAttribute('disabled'));
     const quizButton = document.querySelector('.quiz-button');
     quizButton.click();
 
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await until(() => document.querySelector('.quiz-step-container').children[1].classList.contains('current'));
     expect(document.querySelector('.quiz-step-container').children[1].classList.contains('current')).to.be.true;
   });
 });
@@ -183,20 +186,20 @@ describe('Stored Quiz Data', () => {
 
   it('should start on q-rather', async () => {
     const el = document.querySelector('.quiz');
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await until(() => el.querySelector('.quiz-question-title')?.textContent === 'For your projects, would you rather:');
     expect(el.querySelector('.quiz-question-title').textContent).to.equal('For your projects, would you rather:');
   });
 
   it('should remove stored quiz state on next', async () => {
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await until(() => document.querySelector('.quiz-option'));
     const quizOption = document.querySelector('.quiz-option');
     quizOption.click();
 
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await until(() => !document.querySelector('.quiz-button').hasAttribute('disabled'));
     const quizButton = document.querySelector('.quiz-button');
     quizButton.click();
 
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await until(() => localStorage.getItem('stored-quiz-state') === null);
     const storedQuizData = localStorage.getItem('stored-quiz-state');
     expect(storedQuizData).to.be.null;
   });
