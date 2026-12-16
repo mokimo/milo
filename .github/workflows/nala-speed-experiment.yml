@@ -4,7 +4,7 @@ name: Nala speed experiment
 
 on:
   push:
-    branches: [nala-speed, nala-slow50, nala-slow100, unit-slow100, ci-slow100, nala-slow150, unit-slow200, ci-slow200]
+    branches: [nala-speed, nala-slow50, nala-slow100, unit-slow100, ci-slow100, nala-slow150, unit-slow200, ci-slow200, ci-speed]
   workflow_dispatch:
     inputs:
       baseline:
