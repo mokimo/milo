@@ -1,0 +1,405 @@
+# Experiment (fork only): every check a milo PR push starts, today's layout (baseline)
+# vs one that fits GitHub Free's limit of 20 concurrent jobs across the whole adobecom org.
+name: Nala speed experiment
+
+on:
+  push:
+    branches: [nala-speed, nala-slow50, nala-slow100, unit-slow100, ci-slow100, nala-slow150, unit-slow200, ci-slow200, ci-speed]
+  workflow_dispatch:
+    inputs:
+      baseline:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+# A new push cancels the older run of the same variant: superseded runs hold no runners.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && inputs.baseline }}
+  cancel-in-progress: true
+
+env:
+  # The fork has no aem.live code sync, so both variants test adobecom stage.
+  LOCAL_TEST_LIVE_URL: https://stage--milo--adobecom.aem.live
+  PLAYWRIGHT_VERSION: 1.58.0
+
+jobs:
+  # Verbatim copies of run-tests.yaml, run-lint.yaml and code-compatibility.yaml.
+  baseline-unit:
+    name: baseline unit tests
+    if: github.event_name == 'workflow_dispatch' && inputs.baseline
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@cdca7365b2dadb8aad0a33bc7601856ffabcc48e
+        with:
+          node-version: 20.x
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.npm
+            **/node_modules
+          key: npm-${{ runner.os }}-20.x-${{ hashFiles('**/package-lock.json') }}
+      - run: npm ci --no-fund --prefer-offline || npm ci --no-fund --prefer-offline
+      - run: npm test
+
+  baseline-lint:
+    name: baseline eslint
+    if: github.event_name == 'workflow_dispatch' && inputs.baseline
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@cdca7365b2dadb8aad0a33bc7601856ffabcc48e
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npx eslint $(git diff --name-only --diff-filter=d HEAD~1 -- '*.js') || true
+
+  baseline-compat:
+    name: baseline compat check
+    if: github.event_name == 'workflow_dispatch' && inputs.baseline
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: |
+          npm install
+          npx eslint --no-eslintrc -c .eslintrc-code-compatibility.js .
+
+  # Verbatim copy of run-nala-default.yml's job.
+  baseline:
+    name: baseline ${{ matrix.project }}
+    if: github.event_name == 'workflow_dispatch' && inputs.baseline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [20.x]
+        project: [milo-live-chromium, milo-live-firefox, milo-live-webkit, mas, mep]
+        include:
+          - project: milo-live-chromium
+            browser: chromium
+          - project: milo-live-firefox
+            browser: firefox
+          - project: milo-live-webkit
+            browser: webkit
+          - project: mas
+            browser: MAS (All Browsers)
+          - project: mep
+            browser: MEP (All Browsers)
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@cdca7365b2dadb8aad0a33bc7601856ffabcc48e
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Cache node_modules
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.npm
+            **/node_modules
+          key: npm-${{ runner.os }}-${{ matrix.node-version }}-${{ hashFiles('**/package-lock.json') }}
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ms-playwright-${{ runner.os }}-${{ matrix.node-version }}-${{ matrix.browser }}
+          restore-keys: |
+            ms-playwright-${{ runner.os }}-${{ matrix.node-version }}-
+      - name: Install dependencies
+        run: npm ci --no-fund --prefer-offline
+      - name: Install Playwright (${{ matrix.browser }})
+        run: |
+          if [[ "${{ matrix.project }}" == "mas"  || "${{ matrix.project }}" == "mep" ]]; then
+            npx playwright install --with-deps chromium firefox webkit
+          else
+            case "${{ matrix.browser }}" in
+              chromium) npx playwright install chromium ;;
+              firefox)  npx playwright install firefox  ;;
+              webkit)  npx playwright install --with-deps chromium firefox webkit ;;
+            esac
+          fi
+      - name: Run Nala Tests via pr.run.sh
+        run: chmod +x ./nala/utils/pr.run.sh && ./nala/utils/pr.run.sh
+        env:
+          GITHUB_ACTION_PATH: ${{ github.workspace }}
+          PROJECT: ${{ matrix.project }}
+      - name: Edge cache stats
+        if: always()
+        run: awk '{h+=$1; m+=$2} END {print "edge cache hits=" h " misses=" m}' /tmp/nala-edge-cache.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: blob-baseline-${{ matrix.project }}
+          path: blob-report
+          if-no-files-found: ignore
+
+  # Lint and the browser-compat check share one install.
+  unit:
+    name: fast unit tests ${{ matrix.shard }}
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.baseline) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1/2, 2/2]
+    env:
+      WTR_SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+      - name: Cache node_modules
+        id: nm
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: nm-host-sysnode-${{ hashFiles('package-lock.json') }}
+      - name: Install dependencies
+        if: steps.nm.outputs.cache-hit != 'true'
+        run: npm ci --no-fund --prefer-offline
+      # The runner's Chrome fails copy-to-clipboard and hangs; Playwright's headless shell
+      # is what the suite is written against, and it is the only browser WTR needs.
+      - name: Cache the Chromium headless shell
+        id: pw
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ env.PLAYWRIGHT_VERSION }}-chromium-headless-shell
+      - name: Install the Chromium headless shell
+        if: steps.pw.outputs.cache-hit != 'true'
+        run: npx playwright install chromium --only-shell
+      # Lint and compat ride on the first shard instead of their own job (iter42), started
+      # beside the tests so the shard does not run ~30s longer than the others (iter47).
+      - name: Start lint and compat
+        if: matrix.shard == '1/2'
+        run: |
+          (
+            files=$(git diff --name-only --diff-filter=d HEAD~1 -- '*.js')
+            [ -z "$files" ] || npx eslint $files > /tmp/lint.log 2>&1 || true
+            npx eslint --no-eslintrc -c .eslintrc-code-compatibility.js . > /tmp/compat.log 2>&1
+            echo $? > /tmp/compat.rc
+          ) &
+      - name: Run the tests
+        run: npx wtr --config ./web-test-runner.config.mjs --node-resolve --port=2000 --coverage --concurrent-browsers 4
+      - name: Browser compatibility
+        if: always() && matrix.shard == '1/2'
+        run: |
+          for _ in $(seq 300); do [ -f /tmp/compat.rc ] && break; sleep 1; done
+          cat /tmp/lint.log 2>/dev/null || true
+          cat /tmp/compat.log
+          exit "$(cat /tmp/compat.rc)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unit-${{ strategy.job-index }}
+          path: coverage/lcov.info
+          if-no-files-found: ignore
+
+  # Carries the required check name; Codecov merges the shards' reports itself.
+  unit-result:
+    name: fast unit tests result
+    if: ${{ always() && !(github.event_name == 'workflow_dispatch' && inputs.baseline) }}
+    needs: unit
+    runs-on: ubuntu-24.04
+    steps:
+      - run: test "${{ needs.unit.result }}" = success
+
+  # Each job runs milo, MAS and MEP for one browser.
+  nala-host:
+    name: fast nala ${{ matrix.name }}
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.baseline) }}
+    runs-on: ubuntu-24.04
+    env:
+      NALA_EDGE_CACHE: "1"
+      NALA_EDGE_CACHE_LOG: /tmp/nala-edge-cache.log
+      # A shard holding only milo tests ran on the project cap (4-5 workers) while shards
+      # with MAS/MEP used 7 (iter37); the edge cache keeps EDS well under its rate limit.
+      NALA_MILO_WORKERS: ${{ matrix.milo_workers || '6' }}
+      # Room for every project at its own cap (milo 6 + MAS 2 + MEP 2): at 7, MEP waited for
+      # the others and ran last (iter44, webkit 3/3).
+      NALA_WORKERS: ${{ matrix.workers || '10' }}
+      # MEP pays only for cache misses here; at 2 workers mep-next-button alone set webkit's
+      # tail (~110s for one file, iter54). WebKit stays at 2: four MEP pages next to four milo
+      # pages starved the runner and the first MEP batch's clicks hung (iter59, webkit 3/3);
+      # balanced shards now give that shard ~137s of milo tests, more than MEP needs at 2.
+      NALA_MEP_WORKERS: ${{ matrix.mep_workers || '4' }}
+      NALA_BALANCED_SHARDS: "1"
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Two chromium shards: one job with 10-14 workers is CPU-bound at ~3.2-3.5m (iter40-41).
+          - name: chromium 1/2
+            project: milo-live-chromium mas-chromium mep-chromium
+            shard: 1/2
+          - name: chromium 2/2
+            project: milo-live-chromium mas-chromium mep-chromium
+            shard: 2/2
+          # Three firefox shards: at two, a slow runner pushed one to 2.7m of tests (iter52).
+          # With three shards, 8 workers per job: firefox at 10 ran brick 3x slower (iter53).
+          - name: firefox 1/3
+            project: milo-live-firefox mas-firefox mep-firefox
+            shard: 1/3
+            browsers: firefox
+            workers: 8
+            milo_workers: 4
+          - name: firefox 2/3
+            project: milo-live-firefox mas-firefox mep-firefox
+            shard: 2/3
+            browsers: firefox
+            workers: 8
+            milo_workers: 4
+          - name: firefox 3/3
+            project: milo-live-firefox mas-firefox mep-firefox
+            shard: 3/3
+            browsers: firefox
+            workers: 8
+            milo_workers: 4
+          # WebKit's system libraries come from apt: Azure's mirror is next to the runner,
+          # where Playwright's image pull from MCR stalled in 2 of 9 jobs (iter31, iter33).
+          # 8 workers: at 10, every WebKit page in one job stopped painting for ~45s and its
+          # clicks timed out together (iter56, webkit 3/3).
+          - name: webkit 1/3
+            project: milo-live-webkit mas-webkit mep-webkit
+            shard: 1/3
+            browsers: webkit
+            workers: 8
+            milo_workers: 4
+            mep_workers: 2
+          - name: webkit 2/3
+            project: milo-live-webkit mas-webkit mep-webkit
+            shard: 2/3
+            browsers: webkit
+            workers: 8
+            milo_workers: 4
+            mep_workers: 2
+          - name: webkit 3/3
+            project: milo-live-webkit mas-webkit mep-webkit
+            shard: 3/3
+            browsers: webkit
+            workers: 8
+            milo_workers: 4
+            mep_workers: 2
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 1
+      - name: Cache node_modules
+        id: nm
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: nm-host-sysnode-${{ hashFiles('package-lock.json') }}
+      - name: Install dependencies
+        if: steps.nm.outputs.cache-hit != 'true'
+        run: npm ci --no-fund --prefer-offline
+      - name: Cache Playwright browsers
+        if: matrix.browsers
+        id: pw
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ env.PLAYWRIGHT_VERSION }}-${{ matrix.browsers }}
+      - name: Install Playwright browsers (no system deps)
+        if: matrix.browsers == 'firefox' && steps.pw.outputs.cache-hit != 'true'
+        run: npx playwright install ${{ matrix.browsers }}
+      # apt fetches ~220 MB for WebKit; one mirror took 6m for it (iter34). The packages
+      # come from the Actions cache instead, and apt only installs them.
+      - name: Cache WebKit's system packages
+        if: matrix.browsers == 'webkit'
+        id: debs
+        uses: actions/cache@v4
+        with:
+          path: ~/webkit-debs
+          key: webkit-debs-${{ runner.os }}-noble-${{ env.PLAYWRIGHT_VERSION }}
+      - name: Install WebKit and its system libraries
+        if: matrix.browsers == 'webkit'
+        run: |
+          mkdir -p ~/webkit-debs
+          # No fsync per package: the runner is thrown away after the job.
+          echo force-unsafe-io | sudo tee /etc/dpkg/dpkg.cfg.d/unsafe-io >/dev/null
+          # A cache hit installs, with dpkg, only the saved packages the image lacks: no apt
+          # update (~15s), no resolver, no upgrades of what the image already ships (an
+          # upgrade can clash with the image's newer libraries). If they no longer fit the
+          # image, repair and take the full path.
+          missing=()
+          for d in ~/webkit-debs/*.deb; do
+            [ -e "$d" ] || continue
+            dpkg-query -W -f='${Status}' "$(dpkg-deb -f "$d" Package)" 2>/dev/null | grep -q 'ok installed' || missing+=("$d")
+          done
+          echo "cached packages missing from the image: ${#missing[@]}"
+          if [ "${{ steps.debs.outputs.cache-hit }}" = true ] && [ "${#missing[@]}" -gt 0 ] \
+            && sudo DEBIAN_FRONTEND=noninteractive dpkg -i --force-confdef "${missing[@]}" >/tmp/apt.log 2>&1; then
+            tail -1 /tmp/apt.log
+            npx playwright install webkit
+          else
+            grep -A5 'Errors were' /tmp/apt.log 2>/dev/null || true
+            if [ -s /tmp/apt.log ]; then sudo apt-get update -q >/dev/null && sudo DEBIAN_FRONTEND=noninteractive apt-get -f install -y -q >/dev/null; fi
+            sudo cp ~/webkit-debs/*.deb /var/cache/apt/archives/ 2>/dev/null || true
+            npx playwright install --with-deps webkit
+            cp /var/cache/apt/archives/*.deb ~/webkit-debs/
+          fi
+          du -sh ~/webkit-debs
+      - name: Run Nala Tests via pr.run.sh
+        run: ./nala/utils/pr.run.sh
+        env:
+          GITHUB_ACTION_PATH: ${{ github.workspace }}
+          PROJECT: ${{ matrix.project }}
+          SHARD: ${{ matrix.shard }}
+      - name: Edge cache stats
+        if: always()
+        run: awk '{h+=$1; m+=$2} END {print "edge cache hits=" h " misses=" m}' /tmp/nala-edge-cache.log || true
+      # Diagnostic: per-step timings from CI, to find where slow tests spend their time.
+      - name: Upload blob report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: blob-${{ strategy.job-index }}
+          path: blob-report
+          retention-days: 1
+
+  # Reads this run's own job timings: what the push cost against the org's 20-job limit.
+  budget:
+    name: budget
+    if: always()
+    needs: [baseline-unit, baseline-lint, baseline-compat, baseline, unit-result, nala-host]
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" \
+            --jq '.jobs[] | select(.name != "budget" and .started_at != null and .completed_at != null and .conclusion != "skipped")
+                  | [.name, .conclusion, .created_at, .started_at, .completed_at] | @tsv' > jobs.tsv
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import csv, datetime as d
+          t = lambda s: d.datetime.fromisoformat(s.replace('Z', '+00:00'))
+          rows = list(csv.reader(open('jobs.tsv'), delimiter='\t'))
+          ev = sorted([(t(r[3]), 1) for r in rows] + [(t(r[4]), -1) for r in rows])
+          peak = cur = 0
+          for _, x in ev: cur += x; peak = max(peak, cur)
+          start = min(t(r[2]) for r in rows); end = max(t(r[4]) for r in rows)
+          runner = sum((t(r[4]) - t(r[3])).total_seconds() for r in rows)
+          slow = max(rows, key=lambda r: (t(r[4]) - t(r[3])).total_seconds())
+          bad = [r[0] for r in rows if r[1] not in ('success',)]
+          print(f"| jobs | peak concurrent | wall | runner minutes | slowest job | not green |")
+          print(f"|---|---|---|---|---|---|")
+          print(f"| {len(rows)} | {peak} | {(end - start).total_seconds() / 60:.1f}m | {runner / 60:.1f} "
+                f"| {slow[0]} {(t(slow[4]) - t(slow[3])).total_seconds() / 60:.1f}m | {', '.join(bad) or '-'} |")
+          print()
+          print("| job | result | queued | ran |")
+          print("|---|---|---|---|")
+          for r in sorted(rows, key=lambda r: t(r[3]) - t(r[4])):
+            print(f"| {r[0]} | {r[1]} | {(t(r[3]) - t(r[2])).total_seconds():.0f}s | {(t(r[4]) - t(r[3])).total_seconds() / 60:.1f}m |")
+          PY
